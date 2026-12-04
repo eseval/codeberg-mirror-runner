@@ -1,0 +1,31 @@
+name: Mirror Upstream to Codeberg
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # Runs every 5 minutes
+  workflow_dispatch:        # Allows you to run it manually
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout upstream repository
+        uses: actions/checkout@v4
+        with:
+          repository: lobomfz/VIctory-xmem   # The ORIGINAL repo
+          fetch-depth: 0                     # Get all history/branches
+
+      - name: Push mirror to Codeberg
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.CODEBERG_SSH }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan codeberg.org >> ~/.ssh/known_hosts
+
+          # Set the remote to your Codeberg repo
+          git remote add codeberg git@codeberg.org:eseval/VIctory-xmem.git
+
+          # Push all branches and tags, overwriting differences
+          git push codeberg --mirror
